@@ -50,13 +50,21 @@ export default function UpdateNotification() {
                     console.error("Service Worker registration failed:", error);
                 });
 
-            // Listen for controller change (reload page when new SW takes control)
+            // Yeni service worker kontrolu devraldiginda sayfayi yenile.
+            // ONEMLI: ilk ziyarette henuz controller yoktur; SW kurulup
+            // aktiflesince controllerchange yine tetiklenir. Kosulsuz reload
+            // her yeni ziyaretcide gereksiz bir tam sayfa yeniden yuklemesine
+            // ve GA'nin her yeni kullaniciyi iki page_view saymasina yol
+            // aciyordu. Yalnizca ONCEDEN bir controller varsa, yani gercek
+            // bir guncelleme oldugunda yenile.
+            const hadController = !!navigator.serviceWorker.controller;
             let refreshing = false;
             navigator.serviceWorker.addEventListener("controllerchange", () => {
-                if (!refreshing) {
-                    window.location.reload();
-                    refreshing = true;
+                if (!hadController || refreshing) {
+                    return;
                 }
+                refreshing = true;
+                window.location.reload();
             });
         }
     }, []);
