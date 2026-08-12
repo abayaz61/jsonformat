@@ -14,12 +14,15 @@
     "converter": {
         "targetFormat": "Hedef Format:",
         "swap": "Sonucu Giriş Yap (Swap)",
+        "swapShort": "Takas Et",
         "loadSample": "Örnek Veri Yükle",
+        "sample": "Örnek",
         "inputTitle": "Giriş (JSON / Kaynak)",
-        "outputTitle": "Çıkış (Dönüştürülen Veri/Kod)"
+        "outputTitle": "Çıkış ({format})"
     },
     "diff": {
         "swap": "Sol ve Sağı Yer Değiştir",
+        "swapShort": "Yer Değiştir",
         "formatBoth": "İki Tarafı da Biçimlendir",
         "sample": "Örnek Yükle",
         "loadSample": "Örnek Karşılaştırma JSON Verileri Yükle",

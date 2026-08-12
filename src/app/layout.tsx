@@ -162,7 +162,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr" data-theme="dark" data-color="ocean" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" data-color="ocean" suppressHydrationWarning>
       <head>
         {/* DNS Prefetch & Preconnect for faster loading */}
         <link rel="dns-prefetch" href="//www.googletagmanager.com" />

@@ -14,7 +14,8 @@ export type TargetFormat =
   | 'go'
   | 'python'
   | 'java'
-  | 'dart';
+  | 'dart'
+  | 'rust';
 
 // Helper: capitalize string for class/type names
 function capitalize(str: string): string {
@@ -28,6 +29,16 @@ function capitalize(str: string): string {
 function toCamelCase(str: string): string {
   const clean = str.replace(/[^a-zA-Z0-9_]/g, '');
   return clean.replace(/([-_][a-z])/ig, ($1) => $1.toUpperCase().replace('-', '').replace('_', ''));
+}
+
+// Helper: convert string to snake_case (Rust alan adlari icin idiomatik)
+function toSnakeCase(str: string): string {
+  return str
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+    .toLowerCase();
 }
 
 // ── 1. JSON ↔ YAML ──────────────────────────────────────────
@@ -89,9 +100,8 @@ export function yamlToJson(yamlText: string): string {
   // Simple robust client-side YAML parser for key-value structures
   const lines = yamlText.split('\n');
   const root: Record<string, unknown> = {};
-  let currentKey = '';
 
-  for (let line of lines) {
+  for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
 
@@ -100,7 +110,6 @@ export function yamlToJson(yamlText: string): string {
       const key = trimmed.slice(0, colonIdx).trim().replace(/^["']|["']$/g, '');
       const rawVal = trimmed.slice(colonIdx + 1).trim();
 
-      currentKey = key;
       if (rawVal === '') {
         root[key] = {};
       } else if (rawVal === 'true') {
@@ -335,7 +344,7 @@ export function tomlToJson(tomlText: string): string {
   const result: Record<string, unknown> = {};
   let currentSection = result;
 
-  for (let line of lines) {
+  for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
 
@@ -361,7 +370,7 @@ export function tomlToJson(tomlText: string): string {
   return JSON.stringify(result, null, 2);
 }
 
-// ── 5. CODE GENERATORS (JSON → TypeScript, C#, Go, Python, Java, Dart) ──
+// ── 5. CODE GENERATORS (JSON → TypeScript, C#, Go, Python, Java, Dart, Rust) ──
 
 export function jsonToTypescript(jsonObj: unknown, name = 'Root'): string {
   const interfaces: string[] = [];
@@ -654,6 +663,59 @@ export function jsonToDart(jsonObj: unknown, name = 'Root'): string {
   return Array.from(new Set(classes)).join('\n\n');
 }
 
+export function jsonToRust(jsonObj: unknown, name = 'Root'): string {
+  const structs: string[] = [];
+
+  function primitiveType(val: unknown): string {
+    if (val === null || val === undefined) return 'Option<serde_json::Value>';
+    if (typeof val === 'boolean') return 'bool';
+    if (typeof val === 'number') return Number.isInteger(val) ? 'i64' : 'f64';
+    if (typeof val === 'string') return 'String';
+    return 'serde_json::Value';
+  }
+
+  function generateStruct(obj: unknown, structName: string): string {
+    if (typeof obj !== 'object' || obj === null) return 'serde_json::Value';
+    if (Array.isArray(obj)) {
+      const itemType = obj.length > 0 ? generateStruct(obj[0], `${structName}Item`) : 'serde_json::Value';
+      return `Vec<${itemType}>`;
+    }
+
+    const fields: string[] = [];
+
+    for (const [key, val] of Object.entries(obj as Record<string, unknown>)) {
+      const fieldName = toSnakeCase(key);
+      const attr = `    #[serde(rename = "${key}")]`;
+
+      if (val === null || val === undefined) {
+        fields.push(`${attr}\n    pub ${fieldName}: Option<serde_json::Value>,`);
+      } else if (Array.isArray(val)) {
+        if (val.length > 0 && typeof val[0] === 'object' && val[0] !== null) {
+          const childName = capitalize(key) + 'Item';
+          generateStruct(val[0], childName);
+          fields.push(`${attr}\n    pub ${fieldName}: Vec<${childName}>,`);
+        } else {
+          const itemType = val.length > 0 ? primitiveType(val[0]) : 'serde_json::Value';
+          fields.push(`${attr}\n    pub ${fieldName}: Vec<${itemType}>,`);
+        }
+      } else if (typeof val === 'object') {
+        const childName = capitalize(key);
+        generateStruct(val, childName);
+        fields.push(`${attr}\n    pub ${fieldName}: ${childName},`);
+      } else {
+        fields.push(`${attr}\n    pub ${fieldName}: ${primitiveType(val)},`);
+      }
+    }
+
+    const code = `#[derive(Debug, Serialize, Deserialize)]\npub struct ${structName} {\n${fields.join('\n')}\n}`;
+    structs.unshift(code);
+    return structName;
+  }
+
+  generateStruct(jsonObj, capitalize(name));
+  return `use serde::{Deserialize, Serialize};\n\n${Array.from(new Set(structs)).join('\n\n')}`;
+}
+
 // ── MAIN CONVERT FUNCTION ───────────────────────────────────
 
 export function jsonToEnv(jsonObj: unknown): string {
@@ -749,6 +811,9 @@ export function convertFormat(
 
     case 'dart':
       return { output: jsonToDart(parsed), monacoLanguage: 'dart', extension: 'dart' };
+
+    case 'rust':
+      return { output: jsonToRust(parsed), monacoLanguage: 'rust', extension: 'rs' };
 
     default:
       return { output: JSON.stringify(parsed, null, 2), monacoLanguage: 'json', extension: 'json' };

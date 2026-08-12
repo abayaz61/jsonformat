@@ -60,6 +60,48 @@ test('çift stringify edilmiş eski önbellek verisini doğru temizler', () => {
   assert.equal(result, '{\n  "dte": "22.07.2026"\n}');
 });
 
+test('cleanRawContent çift-encode edilmiş içeriği çözer, normal içeriğe dokunmaz', () => {
+  // Legacy: içerik bir kez fazladan JSON.stringify edilmiş
+  const doubleEncoded = JSON.stringify('{\n  "a": 1\n}');
+  assert.equal(cleanRawContent(doubleEncoded), '{\n  "a": 1\n}');
+
+  // Normal JSON içeriği olduğu gibi kalmalı
+  assert.equal(cleanRawContent('{"a":1}'), '{"a":1}');
+
+  // Tırnakla başlayıp biten ama geçerli JSON string olmayan içerik bozulmamalı
+  assert.equal(cleanRawContent('"not json"literal"'), '"not json"literal"');
+
+  // Boş / tanımsız girdiler boş string döner
+  assert.equal(cleanRawContent(''), '');
+  assert.equal(cleanRawContent(null), '');
+  assert.equal(cleanRawContent(undefined), '');
+});
+
+test('saveTabSessionContent sekmenin içeriğini TAB_SESSION_CONTENT_KEY altına yazar', () => {
+  const localStorage = createStorage();
+  const sessionStorage = createStorage();
+
+  const tabId = getOrCreateTabId(sessionStorage);
+  saveTabSessionContent(tabId, '{"saved":true}', sessionStorage, localStorage);
+
+  assert.equal(sessionStorage.getItem(TAB_SESSION_CONTENT_KEY), '{"saved":true}');
+  assert.equal(localStorage.getItem(LAST_SESSION_CONTENT_KEY), '{"saved":true}');
+});
+
+test('tab store bozuksa sessionStorage içeriğine geri düşer', () => {
+  const localStorage = createStorage({
+    [TAB_SESSIONS_STORE_KEY]: '{bozuk-json',
+  });
+  const sessionStorage = createStorage({
+    [TAB_ID_KEY]: 'tab_fallback',
+    [TAB_SESSION_CONTENT_KEY]: '{"fallback":true}',
+  });
+
+  const result = getInitialSessionContent(sessionStorage, localStorage);
+
+  assert.equal(result, '{"fallback":true}');
+});
+
 test('birden fazla sekmede çalışırken refresh sonrası her sekme kendi içeriğini korur', () => {
   const localStorage = createStorage();
 

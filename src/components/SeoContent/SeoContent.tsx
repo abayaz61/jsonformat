@@ -2,10 +2,10 @@
 
 import React, { useState } from 'react';
 import { useLanguage } from '@/contexts';
-import { ChevronDown, Sparkles, Terminal, FileCode, CheckCircle2, ShieldCheck, Zap, Globe, Layers, ArrowRight } from 'lucide-react';
+import { ChevronDown, Sparkles, Terminal, FileCode, CheckCircle2, ShieldCheck, Zap, Globe, Layers } from 'lucide-react';
 
 export function SeoContent() {
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const faqs = [

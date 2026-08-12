@@ -38,7 +38,7 @@ export function parseEpochTimestamp(val: number): EpochInfo | null {
     const utc = `${year}-${month}-${day} ${hours}:${minutes}:${secs} UTC`;
 
     // Local string
-    const local = date.toLocaleString('tr-TR', {
+    const local = date.toLocaleString(undefined, {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',

@@ -4,7 +4,6 @@ import React, { createContext, useContext, ReactNode, useEffect, useRef, useCall
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { Settings } from '@/types';
 import {
-    LAST_SESSION_CONTENT_KEY,
     getOrCreateTabId,
     saveTabSessionContent,
 } from '@/utils/sessionState';

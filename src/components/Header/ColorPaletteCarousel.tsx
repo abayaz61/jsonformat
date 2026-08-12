@@ -121,7 +121,9 @@ export function ColorPaletteCarousel({ isOpen, onClose }: ColorPaletteCarouselPr
                 onKeyDown={handleKeyDown}
                 className="fixed left-1/2 z-50 outline-none"
                 style={{
-                    top: "70px",
+                    // Mobilde header iki satira cikiyor; --carousel-top
+                    // globals.css icindeki media query'de guncelleniyor.
+                    top: "var(--carousel-top, 70px)",
                     transform: "translateX(-50%)",
                     animation: "fadeInDown 0.2s ease-out"
                 }}

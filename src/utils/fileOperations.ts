@@ -1,7 +1,7 @@
 /**
  * File Operations - Tauri & Web Compatible
  */
-import { isTauri, fileSystem as tauriFs } from './tauri';
+import { isTauri, fileSystem as tauriFs } from './tauri.ts';
 
 /**
  * Download content as a file

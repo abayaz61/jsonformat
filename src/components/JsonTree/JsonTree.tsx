@@ -109,11 +109,16 @@ function TreeNode({ name, value, level, forceExpand, onContextMenu, items, color
         ? formatJwtPayloadTooltip(value)
         : null;
 
-    useEffect(() => {
+    // forceExpand degistiginde acilma durumunu turet. Effect icinde
+    // setState yerine render sirasinda ayarlama deseni kullaniliyor:
+    // ekstra bir render turu tetiklemez ve react-hooks kuralina uyar.
+    const [prevForceExpand, setPrevForceExpand] = useState(forceExpand);
+    if (forceExpand !== prevForceExpand) {
+        setPrevForceExpand(forceExpand);
         if (forceExpand !== null && forceExpand !== undefined) {
             setIsExpanded(forceExpand);
         }
-    }, [forceExpand]);
+    }
 
     const children = useMemo(() => {
         if (!isExpandable) return [];
@@ -171,9 +176,9 @@ function TreeNode({ name, value, level, forceExpand, onContextMenu, items, color
                             onMouseDown={handleValueSelect}
                             onDoubleClick={handleValueSelect}
                         >
-                            <span className="tree-quote">"</span>
+                            <span className="tree-quote">&quot;</span>
                             <span className="tree-val-content">{String(value)}</span>
-                            <span className="tree-quote">"</span>
+                            <span className="tree-quote">&quot;</span>
                         </span>
                     ) : (
                         <span
@@ -345,9 +350,9 @@ export function JsonTree({ data, expandAll = null, treeKey = 0 }: JsonTreeProps)
                                 onMouseDown={handleValueSelect}
                                 onDoubleClick={handleValueSelect}
                             >
-                                <span className="tree-quote">"</span>
+                                <span className="tree-quote">&quot;</span>
                                 <span className="tree-val-content">{String(parsedData)}</span>
-                                <span className="tree-quote">"</span>
+                                <span className="tree-quote">&quot;</span>
                             </span>
                         ) : (
                             <span

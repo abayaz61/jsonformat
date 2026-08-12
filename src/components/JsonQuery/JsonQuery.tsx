@@ -70,6 +70,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTheme, useLanguage } from '@/contexts';
 import { defineMonacoTheme } from '@/utils/monacoTheme';
 import { trackEvent } from '@/lib/gtag';
+import { copyToClipboard } from '@/utils/clipboard';
 
 interface JsonQueryProps {
   data: string;
@@ -270,7 +271,8 @@ export function JsonQuery({ data }: JsonQueryProps) {
   const handleCopyResult = useCallback(async () => {
     if (!result) return;
     const text = JSON.stringify(result.data, null, 2);
-    await navigator.clipboard.writeText(text);
+    const success = await copyToClipboard(text);
+    if (!success) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }, [result]);

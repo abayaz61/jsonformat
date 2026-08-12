@@ -1,7 +1,7 @@
 /**
  * Clipboard Utilities - Tauri & Web Compatible
  */
-import { isTauri, clipboard as tauriClipboard } from './tauri';
+import { isTauri, clipboard as tauriClipboard } from './tauri.ts';
 
 /**
  * Copy text to clipboard

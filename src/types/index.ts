@@ -57,19 +57,23 @@ export interface TranslationStrings {
     items: string;
     tabEditor: string;
     tabTree: string;
-    tabDiff?: string;
-    tabConverter?: string;
+    tabDiff: string;
+    tabConverter: string;
     zoom: string;
   };
-  converter?: {
+  converter: {
     targetFormat: string;
     swap: string;
+    swapShort: string;
     loadSample: string;
+    sample: string;
     inputTitle: string;
+    /** `{format}` yer tutucusu hedef format adıyla değiştirilir. */
     outputTitle: string;
   };
-  diff?: {
+  diff: {
     swap: string;
+    swapShort: string;
     formatBoth: string;
     sample: string;
     loadSample: string;

@@ -3,35 +3,34 @@
 import { useEffect, useState } from "react";
 import { Shield, Lock, Eye, Check } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { isPopupSuppressed, suppressPopupForOneMonth } from "@/utils/popupState";
-
-const PRIVACY_ACKNOWLEDGED_KEY = "json-formatter-privacy-acknowledged";
 
 export default function PrivacyNotice() {
     const { t } = useLanguage();
     const [showNotice, setShowNotice] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
 
+    // Artik otomatik acilmiyor; Features popup'i icindeki gizlilik
+    // butonu 'open-privacy-notice' event'ini gonderdiginde gorunur.
     useEffect(() => {
-        if (!isPopupSuppressed(localStorage, PRIVACY_ACKNOWLEDGED_KEY)) {
-            // Small delay to let the page load first
-            setTimeout(() => setShowNotice(true), 500);
-        }
+        const handleOpen = () => {
+            setIsClosing(false);
+            setShowNotice(true);
+        };
+
+        window.addEventListener("open-privacy-notice", handleOpen);
+        return () => window.removeEventListener("open-privacy-notice", handleOpen);
     }, []);
 
     const handleAcknowledge = () => {
         setIsClosing(true);
-        setTimeout(() => {
-            suppressPopupForOneMonth(localStorage, PRIVACY_ACKNOWLEDGED_KEY);
-            setShowNotice(false);
-        }, 300);
+        setTimeout(() => setShowNotice(false), 300);
     };
 
     if (!showNotice) return null;
 
     return (
         <div
-            className={`fixed bottom-8 right-8 z-50 w-[420px] max-w-[calc(100vw-64px)] transform transition-all duration-300 ease-out ${isClosing
+            className={`fixed z-50 bottom-0 left-0 right-0 w-full sm:bottom-8 sm:right-8 sm:left-auto sm:w-[420px] sm:max-w-[calc(100vw-64px)] transform transition-all duration-300 ease-out ${isClosing
                 ? "opacity-0 translate-y-4 scale-95"
                 : "opacity-100 translate-y-0 scale-100"
                 }`}
@@ -45,7 +44,7 @@ export default function PrivacyNotice() {
             `}</style>
 
             <div
-                className="relative overflow-hidden rounded-3xl shadow-2xl"
+                className="relative overflow-hidden rounded-t-3xl rounded-b-none sm:rounded-3xl shadow-2xl"
                 style={{
                     backgroundColor: "var(--bg-secondary)",
                     border: "1px solid var(--border)",

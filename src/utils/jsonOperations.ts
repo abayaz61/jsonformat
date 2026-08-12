@@ -1,5 +1,5 @@
 import type { JsonValidationResult } from '@/types';
-import { parseJwt } from './jwt';
+import { parseJwt } from './jwt.ts';
 
 export interface FormatOptions {
     ignoreNull?: boolean;

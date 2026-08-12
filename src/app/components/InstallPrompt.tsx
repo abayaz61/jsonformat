@@ -3,14 +3,11 @@
 import { useEffect, useState } from "react";
 import { Download, X, Zap, WifiOff, Maximize } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { isPopupSuppressed, suppressPopupForOneMonth } from "@/utils/popupState";
 
 interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
     userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
-
-const POSTPONE_KEY = "pwa-install-postponed-until";
 
 export default function InstallPrompt() {
     const { t } = useLanguage();
@@ -18,26 +15,26 @@ export default function InstallPrompt() {
     const [showPrompt, setShowPrompt] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
 
+    // Tarayicinin install prompt'unu sessizce yakala ama popup'i acma.
+    // Popup yalnizca Features popup'indaki "Yukle" butonu
+    // 'open-install-prompt' event'ini gonderdiginde gorunur.
     useEffect(() => {
-        if (isPopupSuppressed(localStorage, POSTPONE_KEY)) {
-            return;
-        }
-
         const handleBeforeInstallPrompt = (e: Event) => {
             e.preventDefault();
             setDeferredPrompt(e as BeforeInstallPromptEvent);
+        };
+
+        const handleOpen = () => {
+            setIsClosing(false);
             setShowPrompt(true);
         };
 
         window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-
-        // Force show in development for testing UI
-        if (process.env.NODE_ENV === "development") {
-            setTimeout(() => setShowPrompt(true), 1000);
-        }
+        window.addEventListener("open-install-prompt", handleOpen);
 
         return () => {
             window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+            window.removeEventListener("open-install-prompt", handleOpen);
         };
     }, []);
 
@@ -47,11 +44,10 @@ export default function InstallPrompt() {
     };
 
     const handleInstall = async () => {
+        // Tarayici prompt'u yoksa (zaten kurulu, desteklenmiyor veya
+        // henuz tetiklenmedi) sessizce kapat.
         if (!deferredPrompt) {
-            if (process.env.NODE_ENV === "development") {
-                alert("In production, this triggers the native install dialog.");
-                closePrompt();
-            }
+            closePrompt();
             return;
         }
         await deferredPrompt.prompt();
@@ -64,16 +60,13 @@ export default function InstallPrompt() {
 
     const handlePostpone = () => {
         closePrompt();
-        setTimeout(() => {
-            suppressPopupForOneMonth(localStorage, POSTPONE_KEY);
-        }, 300);
     };
 
     if (!showPrompt) return null;
 
     return (
         <div
-            className={`fixed bottom-8 left-8 z-50 w-[420px] max-w-[calc(100vw-64px)] transform transition-all duration-300 ease-out ${isClosing
+            className={`fixed z-50 bottom-0 left-0 right-0 w-full sm:bottom-8 sm:left-8 sm:right-auto sm:w-[420px] sm:max-w-[calc(100vw-64px)] transform transition-all duration-300 ease-out ${isClosing
                 ? "opacity-0 translate-y-4 scale-95"
                 : "opacity-100 translate-y-0 scale-100"
                 }`}
@@ -87,7 +80,7 @@ export default function InstallPrompt() {
       `}</style>
 
             <div
-                className="relative overflow-hidden rounded-3xl shadow-2xl"
+                className="relative overflow-hidden rounded-t-3xl rounded-b-none sm:rounded-3xl shadow-2xl"
                 style={{
                     backgroundColor: "var(--bg-secondary)",
                     border: "1px solid var(--border)",

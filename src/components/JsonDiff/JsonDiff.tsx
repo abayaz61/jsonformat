@@ -4,7 +4,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { DiffEditor, Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { useTheme, useSettings, useLanguage } from '@/contexts';
-import { defineMonacoTheme, getSyntaxColors } from '@/utils/monacoTheme';
+import { defineMonacoTheme } from '@/utils/monacoTheme';
 import { ArrowLeftRight, Copy, Check, Trash2, Wand2, AlignLeft } from 'lucide-react';
 import { copyToClipboard } from '@/utils/clipboard';
 
@@ -77,8 +77,6 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
   const diffEditorRef = useRef<editor.IStandaloneDiffEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
 
-  const syntaxColors = getSyntaxColors(theme.color, theme.mode);
-
   const handleMount = (diffEditor: editor.IStandaloneDiffEditor, monaco: Monaco) => {
     diffEditorRef.current = diffEditor;
     monacoRef.current = monaco;
@@ -142,28 +140,28 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
           <button
             className="diff-toolbar-btn"
             onClick={handleSwap}
-            title={t.diff?.swap ?? 'Yer Değiştir (Swap)'}
+            title={t.diff.swap}
           >
             <ArrowLeftRight size={14} />
-            <span>{t.diff?.swap ?? 'Yer Değiştir'}</span>
+            <span>{t.diff.swapShort}</span>
           </button>
 
           <button
             className="diff-toolbar-btn"
             onClick={handleFormat}
-            title={t.diff?.formatBoth ?? 'İki Tarafı da Biçimlendir'}
+            title={t.diff.formatBoth}
           >
             <AlignLeft size={14} />
-            <span>{t.toolbar?.format ?? 'Biçimlendir'}</span>
+            <span>{t.toolbar.format}</span>
           </button>
 
           <button
             className="diff-toolbar-btn"
             onClick={handleLoadSample}
-            title={t.diff?.loadSample ?? 'Örnek Yükle'}
+            title={t.diff.loadSample}
           >
             <Wand2 size={14} />
-            <span>{t.diff?.sample ?? 'Örnek'}</span>
+            <span>{t.diff.sample}</span>
           </button>
         </div>
 
@@ -174,7 +172,7 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
             disabled={!leftContent.trim()}
           >
             {copiedLeft ? <Check size={14} /> : <Copy size={14} />}
-            <span>{t.diff?.copyOriginal ?? 'Sol Kopyala'}</span>
+            <span>{t.diff.copyOriginal}</span>
           </button>
 
           <button
@@ -183,7 +181,7 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
             disabled={!rightContent.trim()}
           >
             {copiedRight ? <Check size={14} /> : <Copy size={14} />}
-            <span>{t.diff?.copyModified ?? 'Sağ Kopyala'}</span>
+            <span>{t.diff.copyModified}</span>
           </button>
 
           <button
@@ -192,7 +190,7 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
             disabled={!leftContent && !rightContent}
           >
             <Trash2 size={14} />
-            <span>{t.toolbar?.clear ?? 'Temizle'}</span>
+            <span>{t.toolbar.clear}</span>
           </button>
         </div>
       </div>
@@ -201,11 +199,11 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
       <div className="diff-pane-headers">
         <div className="diff-pane-header">
           <span className="diff-pane-dot diff-pane-dot-original" />
-          <span className="diff-pane-title">{t.diff?.original ?? 'Sol (Orijinal)'}</span>
+          <span className="diff-pane-title">{t.diff.original}</span>
         </div>
         <div className="diff-pane-header">
           <span className="diff-pane-dot diff-pane-dot-modified" />
-          <span className="diff-pane-title">{t.diff?.modified ?? 'Sağ (Karşılaştırılan / Değişen)'}</span>
+          <span className="diff-pane-title">{t.diff.modified}</span>
         </div>
       </div>
 

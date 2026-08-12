@@ -86,6 +86,35 @@ test('Code generators produce valid structure', () => {
   assert.ok(py.includes('name: str'));
 });
 
+test('jsonToToml converts scalars inline and nested objects into tables', () => {
+  const toml = jsonToToml({
+    name: 'my-app',
+    port: 8080,
+    debug: false,
+    tags: ['web', 'api'],
+    database: { host: 'localhost', ssl: true },
+  });
+
+  assert.ok(toml.includes('name = "my-app"'));
+  assert.ok(toml.includes('port = 8080'));
+  assert.ok(toml.includes('debug = false'));
+  assert.ok(toml.includes('tags = ["web","api"]'));
+
+  // Nested object becomes a [table] and is emitted after the top-level scalars
+  assert.ok(toml.includes('[database]'));
+  assert.ok(toml.includes('host = "localhost"'));
+  assert.ok(toml.includes('ssl = true'));
+  assert.ok(toml.indexOf('[database]') > toml.indexOf('name = "my-app"'));
+});
+
+test('jsonToToml escapes quotes and rejects non-object input', () => {
+  const escaped = jsonToToml({ title: 'He said "hi"' });
+  assert.ok(escaped.includes('title = "He said \\"hi\\""'));
+
+  const fromArray = jsonToToml([1, 2, 3]);
+  assert.ok(fromArray.includes('# Only JSON objects can be converted to TOML'));
+});
+
 test('jsonToEnv creates valid UPPER_SNAKE_CASE env variables', () => {
   const env = jsonToEnv({ dbHost: 'localhost', dbPort: 5432, app: { name: 'my-app' } });
   assert.ok(env.includes('DB_HOST=localhost'));

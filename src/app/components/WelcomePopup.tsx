@@ -18,11 +18,10 @@ import {
     Key,
     X,
     ArrowRight,
+    Shield,
+    Download,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { isPopupSuppressed, suppressPopupForOneMonth } from "@/utils/popupState";
-
-const WELCOME_SHOWN_KEY = "json-formatter-welcome-shown";
 
 const featureIcons = [
     Code,
@@ -60,11 +59,9 @@ export default function WelcomePopup() {
     const [isClosing, setIsClosing] = useState(false);
     const isMounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
+    // Popup artik otomatik acilmiyor. Yalnizca header'daki Features
+    // (Sparkles) butonu 'open-welcome-popup' event'ini gonderdiginde acilir.
     useEffect(() => {
-        if (!isPopupSuppressed(localStorage, WELCOME_SHOWN_KEY)) {
-            setTimeout(() => setShowPopup(true), 800);
-        }
-
         const handleOpen = () => {
             setIsClosing(false);
             setShowPopup(true);
@@ -76,10 +73,13 @@ export default function WelcomePopup() {
 
     const handleClose = () => {
         setIsClosing(true);
-        setTimeout(() => {
-            suppressPopupForOneMonth(localStorage, WELCOME_SHOWN_KEY);
-            setShowPopup(false);
-        }, 400);
+        setTimeout(() => setShowPopup(false), 400);
+    };
+
+    // Kapanis animasyonu bitmeden ikinci popup'i acmayalim
+    const closeThenOpen = (eventName: string) => {
+        handleClose();
+        setTimeout(() => window.dispatchEvent(new CustomEvent(eventName)), 420);
     };
 
     if (!showPopup || !isMounted) return null;
@@ -139,12 +139,14 @@ export default function WelcomePopup() {
             >
                 {/* Header */}
                 <div
+                    className="welcome-header"
                     style={{
                         position: "relative",
                         padding: "28px 28px 20px",
                         background:
                             "linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, #000 30%) 100%)",
                         overflow: "hidden",
+                        flexShrink: 0,
                     }}
                 >
                     {/* Background pattern */}
@@ -213,6 +215,7 @@ export default function WelcomePopup() {
                         </div>
                         <div>
                             <h2
+                                className="welcome-title"
                                 style={{
                                     fontSize: "20px",
                                     fontWeight: 700,
@@ -250,6 +253,7 @@ export default function WelcomePopup() {
                             gap: "8px",
                             position: "relative",
                             overflow: "hidden",
+                            flexShrink: 0,
                             animation: isClosing ? "none" : "welcomeFeatureIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both"
                         }}
                     >
@@ -326,13 +330,7 @@ export default function WelcomePopup() {
                         flex: 1,
                     }}
                 >
-                    <div
-                        style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(3, 1fr)",
-                            gap: "12px",
-                        }}
-                    >
+                    <div className="welcome-feature-grid">
                         {features.map((feature, idx) => (
                             <div
                                 key={idx}
@@ -392,6 +390,7 @@ export default function WelcomePopup() {
                     style={{
                         padding: "16px 24px 20px",
                         borderTop: "1px solid var(--border)",
+                        flexShrink: 0,
                     }}
                 >
                     <button
@@ -427,6 +426,27 @@ export default function WelcomePopup() {
                         {t.welcomePopup?.button || "Get Started"}
                         <ArrowRight size={18} />
                     </button>
+
+                    {/* Diger bilgilendirme popup'lari da buradan erisilir;
+                        hicbiri artik kendiliginden acilmiyor. */}
+                    <div className="welcome-secondary-actions">
+                        <button
+                            type="button"
+                            className="welcome-secondary-btn"
+                            onClick={() => closeThenOpen('open-privacy-notice')}
+                        >
+                            <Shield size={15} />
+                            {t.privacyNotice.title}
+                        </button>
+                        <button
+                            type="button"
+                            className="welcome-secondary-btn"
+                            onClick={() => closeThenOpen('open-install-prompt')}
+                        >
+                            <Download size={15} />
+                            {t.installPrompt.install}
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -477,9 +497,70 @@ export default function WelcomePopup() {
                     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
                 }
 
+                .welcome-feature-grid {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 12px;
+                }
+
+                .welcome-secondary-actions {
+                    display: flex;
+                    gap: 8px;
+                    margin-top: 10px;
+                }
+
+                .welcome-secondary-btn {
+                    flex: 1;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                    min-height: 40px;
+                    padding: 10px;
+                    background: var(--bg-tertiary);
+                    border: 1px solid var(--border);
+                    border-radius: 10px;
+                    color: var(--text-secondary);
+                    font-size: 12px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                }
+
+                .welcome-secondary-btn:hover {
+                    border-color: var(--accent);
+                    color: var(--accent);
+                }
+
+                @media (max-width: 640px) {
+                    .welcome-feature-grid {
+                        grid-template-columns: repeat(2, 1fr);
+                        gap: 10px;
+                    }
+
+                    /* Sag bosluk kapatma butonunun altina metin girmesini onler */
+                    .welcome-header {
+                        padding: 18px 56px 16px 18px !important;
+                    }
+
+                    .welcome-title {
+                        font-size: 17px !important;
+                    }
+                }
+
                 @media (max-width: 560px) {
                     .welcome-feature-card {
                         padding: 12px 10px !important;
+                    }
+                }
+
+                @media (max-width: 380px) {
+                    .welcome-feature-grid {
+                        grid-template-columns: 1fr;
+                    }
+
+                    .welcome-secondary-actions {
+                        flex-direction: column;
                     }
                 }
             `}</style>

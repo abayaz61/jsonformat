@@ -34,7 +34,7 @@ export function getOrCreateTabId(sessionStorage: StorageLike | null | undefined)
 export function cleanRawContent(content: string | null | undefined): string {
   if (!content) return '';
   // Check if content was accidentally JSON-stringified previously (e.g. starts with " and ends with ")
-  let text = content.trim();
+  const text = content.trim();
   if (text.startsWith('"') && text.endsWith('"') && text.length >= 2) {
     try {
       const parsed = JSON.parse(text);

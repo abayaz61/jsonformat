@@ -8,7 +8,7 @@ import { defineMonacoTheme } from '@/utils/monacoTheme';
 import { convertFormat, TargetFormat } from '@/utils/converters';
 import { downloadJson } from '@/utils/fileOperations';
 import { copyToClipboard } from '@/utils/clipboard';
-import { Copy, Check, Download, ArrowLeftRight, Wand2, RefreshCw } from 'lucide-react';
+import { Copy, Check, Download, ArrowLeftRight, Wand2 } from 'lucide-react';
 
 interface JsonConverterProps {
   initialContent: string;
@@ -26,6 +26,7 @@ const FORMAT_OPTIONS: { id: TargetFormat; label: string; badge: string }[] = [
   { id: 'python', label: 'Python', badge: 'Code' },
   { id: 'java', label: 'Java Class', badge: 'Code' },
   { id: 'dart', label: 'Dart / Flutter', badge: 'Code' },
+  { id: 'rust', label: 'Rust Struct', badge: 'Code' },
 ];
 
 const SAMPLE_CONVERT_JSON = JSON.stringify(
@@ -67,6 +68,12 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
     return convertFormat(inputContent, targetFormat);
   }, [inputContent, targetFormat]);
 
+  // Output pane title — "{format}" placeholder is replaced with the target format label
+  const outputTitle = useMemo(() => {
+    const formatLabel = FORMAT_OPTIONS.find((f) => f.id === targetFormat)?.label ?? targetFormat;
+    return t.converter.outputTitle.replace('{format}', formatLabel);
+  }, [t.converter.outputTitle, targetFormat]);
+
   const handleInputMount = (_editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
     inputMonacoRef.current = monaco;
     const themeName = defineMonacoTheme(monaco, theme.color, theme.mode);
@@ -107,20 +114,14 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
     }
   }, [output]);
 
-  const handleDownload = useCallback(() => {
+  const handleDownload = useCallback(async () => {
     if (!output.trim()) return;
     const timestamp = new Date().toISOString().slice(0, 10);
     const filename = `converted-data-${timestamp}.${extension}`;
-    
-    const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+
+    // downloadJson platform soyutlamasini kullanir: Tauri'de native
+    // kaydet dialogu, web'de blob indirmesi.
+    await downloadJson(output, filename);
   }, [output, extension]);
 
   return (
@@ -128,7 +129,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
       {/* Target Format Selector Pills */}
       <div className="converter-toolbar">
         <div className="converter-pills">
-          <span className="converter-pills-label">{t.converter?.targetFormat ?? 'Hedef Format:'}</span>
+          <span className="converter-pills-label">{t.converter.targetFormat}</span>
           {FORMAT_OPTIONS.map((fmt) => (
             <button
               key={fmt.id}
@@ -148,20 +149,20 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
           <button
             className="converter-btn"
             onClick={handleSwap}
-            title={t.converter?.swap ?? 'Sonucu Giriş Yap (Swap)'}
+            title={t.converter.swap}
             disabled={!output.trim()}
           >
             <ArrowLeftRight size={14} />
-            <span>{t.converter?.swap ?? 'Takas Et'}</span>
+            <span>{t.converter.swapShort}</span>
           </button>
 
           <button
             className="converter-btn"
             onClick={handleLoadSample}
-            title={t.converter?.loadSample ?? 'Örnek Yükle'}
+            title={t.converter.loadSample}
           >
             <Wand2 size={14} />
-            <span>{t.diff?.sample ?? 'Örnek'}</span>
+            <span>{t.converter.sample}</span>
           </button>
 
           <button
@@ -170,7 +171,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
             disabled={!output.trim()}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{t.toolbar?.copy ?? 'Kopyala'}</span>
+            <span>{t.toolbar.copy}</span>
           </button>
 
           <button
@@ -179,7 +180,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
             disabled={!output.trim()}
           >
             <Download size={14} />
-            <span>{t.toolbar?.download ?? 'İndir'} (.{extension})</span>
+            <span>{t.toolbar.download} (.{extension})</span>
           </button>
         </div>
       </div>
@@ -189,7 +190,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
         {/* Left Input Pane */}
         <div className="converter-pane">
           <div className="converter-pane-header">
-            <span className="converter-pane-title">Giriş (JSON / Kaynak)</span>
+            <span className="converter-pane-title">{t.converter.inputTitle}</span>
           </div>
           <div className="converter-editor-wrapper">
             <Editor
@@ -218,9 +219,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
         {/* Right Output Pane */}
         <div className="converter-pane">
           <div className="converter-pane-header">
-            <span className="converter-pane-title">
-              Çıkış ({FORMAT_OPTIONS.find((f) => f.id === targetFormat)?.label})
-            </span>
+            <span className="converter-pane-title">{outputTitle}</span>
           </div>
           <div className="converter-editor-wrapper">
             <Editor

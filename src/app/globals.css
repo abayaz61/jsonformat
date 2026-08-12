@@ -3139,3 +3139,393 @@ body {
   color: var(--text-muted);
   margin-top: 8px;
 }
+
+/* ==========================================================================
+   RESPONSIVE / MOBIL
+   Not: Bu bolum dosyanin sonunda durur; ayni ozgulluge sahip onceki
+   kurallari kasitli olarak ezer.
+   ========================================================================== */
+
+/* Yatay kaydirilabilir seritlerde scrollbar gizle */
+.tab-bar::-webkit-scrollbar,
+.export-lang-tabs::-webkit-scrollbar,
+.query-panel-actions::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    /* Header mobilde iki satira yayiliyor: logo+ayarlar / aksiyonlar */
+    --header-height: 104px;
+    /* Renk karuseli headerin altina hizalansin */
+    --carousel-top: calc(var(--header-height) + 8px);
+  }
+
+  /* ---- HEADER ---- */
+  .header {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 8px;
+    row-gap: 4px;
+    padding: 4px 8px;
+  }
+
+  .header-logo {
+    order: 1;
+  }
+
+  .header-settings {
+    order: 2;
+    margin-left: auto;
+    gap: 2px;
+  }
+
+  .header-actions {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .header-action-btn {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .header-button {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px;
+    justify-content: center;
+  }
+
+  .header-separator {
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  /* ---- DROPDOWNLAR -> ALT SAYFA (bottom sheet) ----
+     .header-actions mobilde overflow-x:auto oldugu icin absolute
+     konumlu menuler kirpilirdi. Fixed bottom sheet hem kirpilmayi
+     cozer hem de dokunmatik kullanimi kolaylastirir. */
+  .dropdown-backdrop {
+    z-index: 90;
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .dropdown-menu {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    max-height: 65vh;
+    margin: 0;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.35);
+    overflow-y: auto;
+    z-index: 95;
+    animation: sheet-in 200ms ease;
+  }
+
+  .dropdown-item {
+    padding: 13px 14px;
+    font-size: 14px;
+  }
+
+  .format-options-menu {
+    min-width: 0;
+  }
+
+  .format-option-item {
+    padding: 13px 12px;
+    font-size: 14px;
+  }
+
+  .format-option-toggle {
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+  }
+
+  .format-option-toggle-thumb {
+    width: 20px;
+    height: 20px;
+  }
+
+  .format-option-toggle.active .format-option-toggle-thumb {
+    left: 22px;
+  }
+
+  .color-menu {
+    grid-template-columns: repeat(4, 1fr);
+    min-width: 0;
+    max-height: 60vh;
+  }
+
+  /* ---- TAB BAR ---- */
+  .tab-bar {
+    gap: 6px;
+    padding: 6px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    align-items: center;
+  }
+
+  .tab-button {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  /* Kaydirirken sag kontroller hep erisilebilir kalsin */
+  /* Kaydirilan sekmeler bu kontrollerin altindan gecerken okunmasin diye
+     opak zemin + kenarda yumusak gecis. */
+  .tab-bar-right {
+    position: sticky;
+    right: 0;
+    flex-shrink: 0;
+    padding-left: 10px;
+    margin-left: 8px;
+    background: var(--bg-secondary);
+    box-shadow: -14px 0 14px -6px var(--bg-secondary);
+    z-index: 2;
+  }
+
+  .tab-action-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tab-bar-separator {
+    margin: 0 4px;
+  }
+
+  /* Zoom popup absolute konumda tasiyordu */
+  .zoom-popup {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    justify-content: center;
+    padding: 14px 16px;
+    z-index: 95;
+  }
+
+  .zoom-slider {
+    flex: 1;
+    width: auto;
+  }
+
+  /* ---- EXPORT MODAL -> ALT SAYFA ---- */
+  .export-modal {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    transform: none;
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    animation: sheet-in 220ms ease;
+  }
+
+  .export-modal-header {
+    padding: 14px 16px;
+  }
+
+  .export-modal-body {
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .export-lang-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+  }
+
+  .export-lang-tab {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  .export-code {
+    min-height: 160px;
+    max-height: 42vh;
+    padding: 14px;
+    padding-right: 96px;
+    font-size: 12px;
+  }
+
+  .export-copy-btn {
+    min-height: 36px;
+  }
+
+  .modal-close {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* ---- SQL QUERY ---- */
+  .query-panel-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .query-panel-actions {
+    flex-wrap: wrap;
+  }
+
+  .query-btn {
+    min-height: 40px;
+  }
+
+  /* DIKKAT: JsonQuery, inline transform tasiyan .content-panels
+     icinde render ediliyor. Transform, position:fixed icin containing
+     block yarattigi ve .content-panels overflow:hidden oldugu icin
+     burada bottom sheet KULLANILAMAZ; absolute kalip genislik
+     viewport'a gore sinirlandiriliyor. */
+  .query-examples-menu {
+    right: auto;
+    left: 0;
+    min-width: 0;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+
+  .query-results-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .query-results-actions {
+    flex-wrap: wrap;
+  }
+
+  /* ---- TREE ---- */
+  .tree-container {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .tree-toolbar-button {
+    min-height: 40px;
+  }
+
+  .tree-context-menu-item {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  /* ---- DIFF ---- */
+  .diff-pane-header {
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+
+  /* ---- TOAST ---- */
+  .toast-container {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+  }
+
+  .toast {
+    font-size: 13px;
+  }
+}
+
+/* ---- COK KUCUK EKRANLAR ---- */
+@media (max-width: 480px) {
+  .header-title {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 2px;
+  }
+
+  .tab-button {
+    padding: 8px 11px;
+  }
+
+  .color-menu {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .export-code {
+    padding-right: 14px;
+  }
+
+  /* Kopyala butonu kodun ustune binmesin diye baslik satirina tasi */
+  .export-copy-btn {
+    top: -46px;
+    right: 0;
+  }
+
+  .export-code-container {
+    overflow: visible;
+    margin-top: 46px;
+  }
+}
+
+/* ---- DOKUNMATIK CIHAZLAR ---- */
+@media (hover: none) and (pointer: coarse) {
+
+  /* Hover ile buyuyen ogeler dokunmatikte "yapisik" kaliyordu */
+  .tab-action-button:hover,
+  .zoom-slider::-webkit-slider-thumb:hover {
+    transform: none;
+  }
+
+  .tree-node-content {
+    min-height: 32px;
+  }
+
+  .tree-toggle {
+    min-width: 28px;
+    min-height: 28px;
+  }
+}

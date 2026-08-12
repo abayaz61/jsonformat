@@ -14,12 +14,15 @@
   "converter": {
     "targetFormat": "Target Format:",
     "swap": "Swap Result to Input",
+    "swapShort": "Swap",
     "loadSample": "Load Sample Data",
+    "sample": "Sample",
     "inputTitle": "Input (JSON / Source)",
-    "outputTitle": "Output (Converted Data/Code)"
+    "outputTitle": "Output ({format})"
   },
   "diff": {
     "swap": "Swap Left / Right",
+    "swapShort": "Swap",
     "formatBoth": "Format Both Sides",
     "sample": "Load Sample",
     "loadSample": "Load Sample JSON Diff Data",

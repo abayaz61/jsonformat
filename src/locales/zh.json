@@ -7,7 +7,29 @@
         "items": "项",
         "tabEditor": "编辑器",
         "tabTree": "树",
+        "tabDiff": "对比 / Diff",
+        "tabConverter": "转换器",
         "zoom": "缩放"
+    },
+    "converter": {
+        "targetFormat": "目标格式：",
+        "swap": "将结果作为输入",
+        "swapShort": "互换",
+        "loadSample": "加载示例数据",
+        "sample": "示例",
+        "inputTitle": "输入（JSON / 源数据）",
+        "outputTitle": "输出（{format}）"
+    },
+    "diff": {
+        "swap": "左右互换",
+        "swapShort": "互换",
+        "formatBoth": "格式化两侧",
+        "sample": "示例",
+        "loadSample": "加载示例对比 JSON 数据",
+        "original": "左侧（原始 / 当前 JSON）",
+        "modified": "右侧（修改后 / 新）",
+        "copyOriginal": "复制左侧",
+        "copyModified": "复制右侧"
     },
     "header": {
         "title": "JSON 格式化工具",
@@ -92,6 +114,7 @@
     "themes": {
         "light": "浅色",
         "dark": "深色",
+        "posthog": "PostHog (特别 🦔)",
         "ocean": "海洋蓝",
         "forest": "森林绿",
         "sunset": "日落橙",

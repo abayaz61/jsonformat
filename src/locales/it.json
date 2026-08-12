@@ -7,7 +7,29 @@
         "items": "elementi",
         "tabEditor": "Editor",
         "tabTree": "Albero",
+        "tabDiff": "Diff / Confronta",
+        "tabConverter": "Convertitore",
         "zoom": "Zoom"
+    },
+    "converter": {
+        "targetFormat": "Formato di destinazione:",
+        "swap": "Usa il risultato come input",
+        "swapShort": "Scambia",
+        "loadSample": "Carica dati di esempio",
+        "sample": "Esempio",
+        "inputTitle": "Input (JSON / sorgente)",
+        "outputTitle": "Output ({format})"
+    },
+    "diff": {
+        "swap": "Scambia sinistra e destra",
+        "swapShort": "Scambia",
+        "formatBoth": "Formatta entrambi i lati",
+        "sample": "Esempio",
+        "loadSample": "Carica dati JSON di esempio da confrontare",
+        "original": "Sinistra (originale / JSON attivo)",
+        "modified": "Destra (modificato / nuovo)",
+        "copyOriginal": "Copia sinistra",
+        "copyModified": "Copia destra"
     },
     "header": {
         "title": "Formattatore JSON",
@@ -92,6 +114,7 @@
     "themes": {
         "light": "Chiaro",
         "dark": "Scuro",
+        "posthog": "PostHog (Speciale 🦔)",
         "ocean": "Blu Oceano",
         "forest": "Verde Foresta",
         "sunset": "Tramonto",
