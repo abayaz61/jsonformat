@@ -23,17 +23,19 @@ interface Toast {
 type ViewTab = 'editor' | 'tree' | 'query' | 'diff' | 'converter';
 
 export default function Home() {
-  const isHydrated = React.useSyncExternalStore(() => () => {}, () => true, () => false);
-  const initialContent = React.useMemo(() => {
-    if (typeof window === 'undefined') {
-      return '';
-    }
-
-    return getInitialSessionContent(window.sessionStorage, window.localStorage);
-  }, []);
   const { setSavedContent } = useSettings();
   const { t } = useLanguage();
-  const { content, setContent, validation, format, minify, clear } = useJsonFormatter(initialContent);
+  // Icerik bos basliyor: sunucudaki prerender ile ilk istemci render'i
+  // ayni kalsin diye. Oturum icerigi mount sonrasi geri yukleniyor.
+  // Onceden burada bir hydration kapisi vardi ve tum sayfayi spinner'a
+  // dusuruyordu; statik export'ta HTML'de hic taranabilir metin
+  // birakmadigi icin kaldirildi.
+  const { content, setContent, validation, format, minify, clear } = useJsonFormatter('');
+  // Hydration commit'inde false, sonraki render'da true olur. Restore
+  // effect'i ilk commit'te calisir, kalicilik effect'i ise ancak bu bayrak
+  // true olunca; boylece bos icerik storage'a yazilip oturumu silmez.
+  const isHydrated = React.useSyncExternalStore(() => () => { }, () => true, () => false);
+  const restoreRef = useRef(false);
   const { isFullscreen, toggleFullscreen, fullscreenRef } = useFullscreen();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [activeTab, setActiveTab] = useState<ViewTab>('editor');
@@ -56,6 +58,20 @@ export default function Home() {
     [ignoreNull, ignoreDefaultDates, ignoreZeros, ignoreEmptyArrays, convertDotNetDates, trim]
   );
 
+  // Oturum icerigini mount sonrasi geri yukle. prevContentRef de birlikte
+  // guncelleniyor, aksi halde asagidaki auto-format effect'i geri yuklenen
+  // icerigi "yeni yapistirilmis" sanip sayfa acilisinda bicimlendirirdi.
+  useEffect(() => {
+    if (restoreRef.current) return;
+    restoreRef.current = true;
+
+    const saved = getInitialSessionContent(window.sessionStorage, window.localStorage);
+    if (saved) {
+      prevContentRef.current = saved;
+      setContent(saved);
+    }
+  }, [setContent]);
+
   // Auto-format on paste: detect large content changes (paste event)
   useEffect(() => {
     if (autoFormat && isHydrated && content && content !== prevContentRef.current) {
@@ -72,7 +88,8 @@ export default function Home() {
     prevContentRef.current = content;
   }, [content, autoFormat, isHydrated, format, filterOptions]);
 
-  // Save content on change
+  // Save content on change. isHydrated sarti sart: aksi halde ilk commit'te
+  // henuz bos olan icerik storage'a yazilip kayitli oturumu siliyor.
   useEffect(() => {
     if (isHydrated) {
       setSavedContent(content);
@@ -248,17 +265,6 @@ export default function Home() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleFormat, handleMinify, handleDownload, handleCopy, handleClear, isFullscreen, toggleFullscreen]);
-
-  // Don't render until hydrated to prevent mismatch
-  if (!isHydrated) {
-    return (
-      <div className="app-container">
-        <div className="main-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="loading-spinner" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div ref={containerRef} className="app-container">
