@@ -103,62 +103,6 @@ const organizationSchema = {
   },
 };
 
-// ── FAQPage Schema — boosts rich snippets in SERPs ────────────────────────
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is JSON Formatter?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "JSON Formatter is a free online tool to format, validate, beautify and minify JSON data. It also includes a SQL query tab letting you filter and explore JSON with SQL syntax (SELECT, WHERE, ORDER BY, GROUP BY).",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "Can I query JSON data with SQL?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes! JSONFormat.info has a built-in SQL Query tab powered by AlaSQL. You can write SQL queries like SELECT * FROM ? WHERE age > 20 ORDER BY name to filter and explore your JSON data instantly.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "Is JSON Formatter free to use?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes, JSONFormat.info is completely free to use. No sign-up required. All processing happens in your browser — your data never leaves your device.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "What languages does JSON Formatter support?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "JSON Formatter supports 6 languages: English, Turkish (Türkçe), German (Deutsch), French (Français), Italian (Italiano), and Chinese (中文).",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "Does JSON Formatter work offline?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. JSONFormat.info is a Progressive Web App (PWA) and can be installed on your device. Once installed it works fully offline. A desktop app is also available for Windows, macOS, and Linux.",
-      },
-    },
-    {
-      "@type": "Question",
-      "name": "How do I format messy JSON?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Paste your JSON into the editor and click the Format button (or press Ctrl+Shift+F). The editor will automatically format, indent and highlight your JSON with proper syntax colors.",
-      },
-    },
-  ],
-};
-
 // ── BreadcrumbList ────────────────────────────────────────────────────────
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -234,12 +178,6 @@ export default function StructuredData() {
         type="application/ld+json"
         strategy="afterInteractive"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-      />
-      <Script
-        id="sd-faq"
-        type="application/ld+json"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
       <Script
         id="sd-breadcrumb"
