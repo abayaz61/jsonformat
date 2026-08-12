@@ -49,7 +49,7 @@ npm run tauri:dev
 ```
 
 Bu komut:
-- Next.js dev server'ı başlatır (http://localhost:3000)
+- Next.js dev server'ı başlatır (http://localhost:3001)
 - Tauri uygulamasını debug modunda çalıştırır
 - DevTools otomatik açılır (debug modunda)
 
@@ -140,7 +140,7 @@ npm run tauri:build      # Tauri üretim derlemesi
 ## 📱 Web Versiyonu
 
 Uygulama ayrıca PWA olarak web'de de çalışır:
-- **Demo**: [jsonformat.com](https://jsonformat.com)
+- **Demo**: [jsonformat.info](https://jsonformat.info)
 - Offline çalışma desteği
 - Cihaza kurulabilir
 

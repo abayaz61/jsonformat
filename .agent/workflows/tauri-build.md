@@ -72,7 +72,7 @@ npm run tauri:dev
 ```
 
 Bu komut:
-- Next.js dev server'ı http://localhost:3000'da başlatır
+- Next.js dev server'ı http://localhost:3001'da başlatır
 - Tauri uygulamasını debug modunda açar
 - DevTools otomatik açılır (debug assertions aktif)
 
