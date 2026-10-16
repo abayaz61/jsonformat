@@ -366,7 +366,9 @@ export function expandJsonStrings(value: unknown): unknown {
             return value;
         }
 
-        const parsed = tryParseJsonLikeString(trimmed);
+        // Only JSON-looking text is expanded; otherwise the repair chain turns
+        // "264edc40-..." into [264, "edc40-..."] and "123" into a number
+        const parsed = /^[{["]/.test(trimmed) ? tryParseJsonLikeString(trimmed) : null;
         if (parsed !== null && parsed !== value) {
             return expandJsonStrings(parsed);
         }
@@ -597,65 +599,209 @@ export function partialFormatJson(input: string, indent: number = 2, options: Fo
         return { result: input, isPartial: false };
     }
 
-    // Find the largest valid JSON prefix by tracking structure depth
-    let lastValidEnd = -1;
-    let i = 0;
-    const len = trimmed.length;
+    return { result: formatResilient(repairJsonLikeInput(stripTrailingJunk(trimmed)), indent, options), isPartial: true };
+}
 
-    while (i < len) {
-        // Skip whitespace
-        while (i < len && /\s/.test(trimmed[i])) i++;
-        if (i >= len) break;
+interface ResilientFrame {
+    type: 'root' | 'object' | 'array';
+    count: number;
+}
 
-        // Try to find a complete JSON value starting at position i
-        const end = findJsonValueEnd(trimmed, i);
-        if (end === -1) break;
+const STRUCTURAL_CHARS = ',{}[]"';
 
-        // We found a complete value ending at 'end'
-        // Try to parse from the beginning to 'end + 1'
-        const candidate = trimmed.substring(0, end + 1);
+/**
+ * Formats broken JSON without giving up at the first error: every value that parses on its own
+ * is formatted normally (with filters and JSON-in-JSON expansion); broken parts are emitted
+ * as-is and formatting resumes right after them. Missing brackets and commas are never invented,
+ * so the place where the data broke stays visible.
+ *
+ * Resynchronisation: a `"key":` seen inside an array means the closers of the enclosing object
+ * were lost (typical for log viewers that elide the middle of long values with "…"), so the
+ * formatter continues in the nearest enclosing object.
+ */
+function formatResilient(input: string, indent: number, options: FormatOptions): string {
+    const unit = ' '.repeat(indent);
+    const newline = unit ? '\n' : '';
+    const separator = unit ? ': ' : ':';
+    const len = input.length;
+    const stack: ResilientFrame[] = [{ type: 'root', count: 0 }];
+    let out = '';
+    let pos = 0;
+    let sawComma = false;
+    let sawContainer = false;
+
+    const top = () => stack[stack.length - 1];
+    const itemPad = () => unit.repeat(stack.length - 1);
+
+    const skipWhitespace = () => {
+        while (pos < len && /\s/.test(input[pos])) pos++;
+    };
+
+    const emitItem = (text: string) => {
+        const frame = top();
+        if (frame.count > 0 && sawComma) out += ',';
+        if (out) out += newline;
+        out += itemPad() + text;
+        frame.count++;
+        sawComma = false;
+    };
+
+    const render = (value: unknown) => {
+        if (value !== null && typeof value === 'object') sawContainer = true;
+        return JSON.stringify(value, null, indent).split('\n').join('\n' + itemPad());
+    };
+
+    const closeTop = (closeChar: string) => {
+        const frame = stack.pop()!;
+        out += (frame.count > 0 ? newline + itemPad() : '') + closeChar;
+        sawComma = false;
+    };
+
+    const filterValue = (key: string | null, value: unknown): { keep: boolean; value: unknown } => {
+        const expanded = expandJsonStrings(value);
+        if (key === null) {
+            const filtered = applyFilters([expanded], options) as unknown[];
+            return filtered.length === 0 || filtered[0] === undefined
+                ? { keep: false, value: undefined }
+                : { keep: true, value: filtered[0] };
+        }
+
+        const wrapper = Object.defineProperty({}, key, {
+            value: expanded, enumerable: true, writable: true, configurable: true,
+        });
+        const filtered = applyFilters(wrapper, options) as Record<string, unknown>;
+        return Object.hasOwn(filtered, key) && filtered[key] !== undefined
+            ? { keep: true, value: filtered[key] }
+            : { keep: false, value: undefined };
+    };
+
+    // key: decoded key used for filtering; keyText: how the key is printed
+    const readValueItem = (key: string | null, keyText: string | null) => {
+        const prefix = keyText === null ? '' : keyText + separator;
+        const ch = input[pos];
+        const end = findJsonValueEnd(input, pos);
+
+        if (end !== -1) {
+            let value: unknown;
+            let isValid = true;
+            try {
+                value = JSON.parse(input.slice(pos, end + 1));
+            } catch {
+                isValid = false;
+            }
+
+            if (isValid) {
+                pos = end + 1;
+                const filtered = filterValue(key, value);
+                if (filtered.keep) emitItem(prefix + render(filtered.value));
+                return;
+            }
+        }
+
+        if (ch === '"' && end === -1) {
+            // A string cut off by the end of input keeps its visible part
+            emitItem(prefix + JSON.stringify(decodeTruncatedString(input.slice(pos + 1))));
+            pos = len;
+            return;
+        }
+
+        if (ch === '{' || ch === '[') {
+            emitItem(prefix + ch);
+            stack.push({ type: ch === '{' ? 'object' : 'array', count: 0 });
+            sawContainer = true;
+            pos++;
+            return;
+        }
+
+        // Junk: keep it verbatim up to the next structural character
+        let junkEnd = ch === '"' && end !== -1 ? end + 1 : pos;
+        while (junkEnd < len && !STRUCTURAL_CHARS.includes(input[junkEnd])) junkEnd++;
+        if (junkEnd === pos) junkEnd++;
+        // Text glued to a quote is the tail of a cut string: that quote closes it, it does not
+        // open a new string — treating it as an opener would flip every following string
+        if (input[junkEnd] === '"' && junkEnd > pos && !/\s/.test(input[junkEnd - 1])) junkEnd++;
+        emitItem(prefix + input.slice(pos, junkEnd).trim());
+        pos = junkEnd;
+    };
+
+    while (true) {
+        skipWhitespace();
+        if (pos >= len) break;
+        const ch = input[pos];
+
+        if (ch === ',') {
+            sawComma = true;
+            pos++;
+            continue;
+        }
+
+        if (ch === '}' || ch === ']') {
+            const wanted = ch === '}' ? 'object' : 'array';
+            let index = stack.length - 1;
+            while (index > 0 && stack[index].type !== wanted) index--;
+            if (index === 0) {
+                emitItem(ch); // closer without an opener
+            } else {
+                stack.length = index + 1; // containers whose closers were lost
+                closeTop(ch);
+            }
+            pos++;
+            continue;
+        }
+
+        if (ch === '"') {
+            const keyEnd = findStringEnd(input, pos);
+            if (keyEnd !== -1) {
+                let colon = keyEnd + 1;
+                while (colon < len && /\s/.test(input[colon])) colon++;
+                if (input[colon] === ':') {
+                    const rawKey = input.slice(pos, keyEnd + 1);
+                    let key: string | null = null;
+                    try {
+                        key = JSON.parse(rawKey);
+                    } catch {
+                        // keep the raw key, skip filtering
+                    }
+
+                    if (top().type !== 'object') {
+                        let index = stack.length - 1;
+                        while (index > 0 && stack[index].type !== 'object') index--;
+                        if (index > 0) stack.length = index + 1;
+                    }
+
+                    const keyText = key === null ? rawKey : JSON.stringify(key);
+                    pos = colon + 1;
+                    skipWhitespace();
+                    if (pos >= len) {
+                        emitItem(keyText + ':');
+                        break;
+                    }
+                    readValueItem(key, keyText);
+                    continue;
+                }
+            }
+        }
+
+        readValueItem(null, null);
+    }
+
+    if (!sawContainer) {
+        throw new Error('Invalid JSON');
+    }
+
+    return out;
+}
+
+function decodeTruncatedString(raw: string): string {
+    // Drop an escape sequence the cut left incomplete
+    for (let drop = 0; drop <= 6 && drop <= raw.length; drop++) {
         try {
-            JSON.parse(candidate);
-            lastValidEnd = end;
+            return JSON.parse('"' + raw.slice(0, raw.length - drop) + '"');
         } catch {
-            // Not valid as a whole, but individual value was structurally complete
-        }
-
-        // Move past this value
-        i = end + 1;
-
-        // Skip whitespace and comma after value
-        while (i < len && /\s/.test(trimmed[i])) i++;
-        if (i < len && trimmed[i] === ',') {
-            i++;
-        } else {
-            break; // No more values at top level
+            // try a shorter tail
         }
     }
-
-    if (lastValidEnd === -1) {
-        // Could not find any valid JSON prefix, return original
-        throw new Error('Invalid JSON');
-    }
-
-    const validPart = trimmed.substring(0, lastValidEnd + 1);
-    const remainder = trimmed.substring(lastValidEnd + 1).trim();
-
-    try {
-        const parsed = JSON.parse(validPart);
-        const expanded = expandJsonStrings(parsed);
-        const filtered = applyFilters(expanded, options);
-        const formatted = JSON.stringify(filtered, null, indent);
-        if (!remainder) {
-            return { result: formatted, isPartial: false };
-        }
-        return {
-            result: formatted + '\n\n' + remainder,
-            isPartial: true
-        };
-    } catch {
-        throw new Error('Invalid JSON');
-    }
+    return raw;
 }
 
 /**

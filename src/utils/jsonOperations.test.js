@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { formatJson, validateJson, minifyJson } from './jsonOperations.ts';
+import { formatJson, validateJson, minifyJson, partialFormatJson } from './jsonOperations.ts';
 
 test('array disindaki obje listesi, sondaki virgulu ve ciplak Error degerini otomatik onarir', () => {
   const input = `{"status":Error,"id":1}
@@ -71,4 +71,157 @@ test('json icinde jwt alani varken formatJson orijinal json yapisini korur', () 
   assert.equal(parsed.appInfo.appTitle, 'Matriks Test');
   assert.equal(parsed.MarketDataToken, sampleToken);
   assert.equal('header' in parsed, false);
+});
+
+test('log goruntuleyicisinin … ile kestigi json, bozuk yer oldugu gibi kalir ve devami formatlanmaya devam eder', () => {
+  const input = '{"success":true,"result":[{"id":"264e","contents":[{"language":"Turkish","filePaths":["https://cdn.matriksdata.… Subscription Agreement","contentType":"application/pdf"}]},{"id":"d7cf","ok":[1]}]}';
+
+  const { result, isPartial } = partialFormatJson(input, 2);
+
+  assert.equal(isPartial, true);
+  assert.equal(result, [
+    '{',
+    '  "success": true,',
+    '  "result": [',
+    '    {',
+    '      "id": "264e",',
+    '      "contents": [',
+    '        {',
+    '          "language": "Turkish",',
+    '          "filePaths": [',
+    '            "https://cdn.matriksdata.… Subscription Agreement",',
+    '          "contentType": "application/pdf"',
+    '        }',
+    '      ]',
+    '    },',
+    '    {',
+    '      "id": "d7cf",',
+    '      "ok": [',
+    '        1',
+    '      ]',
+    '    }',
+    '  ]',
+    '}',
+  ].join('\n'));
+});
+
+test('sonu kesilmis json, kapanis parantezi uydurulmadan acik kaldigi haliyle formatlanir', () => {
+  const input = '{"a":1,"b":[1,2,{"c":"yar';
+
+  const { result, isPartial } = partialFormatJson(input, 2);
+
+  assert.equal(isPartial, true);
+  assert.equal(result, [
+    '{',
+    '  "a": 1,',
+    '  "b": [',
+    '    1,',
+    '    2,',
+    '    {',
+    '      "c": "yar"',
+  ].join('\n'));
+});
+
+test('eksik virgul eklenmez, sonrasi formatlanmaya devam eder', () => {
+  const input = '{"a":{"b":1,"c":2},"d":[1,2] "e":3}';
+
+  const { result, isPartial } = partialFormatJson(input, 2);
+
+  assert.equal(isPartial, true);
+  assert.equal(result, [
+    '{',
+    '  "a": {',
+    '    "b": 1,',
+    '    "c": 2',
+    '  },',
+    '  "d": [',
+    '    1,',
+    '    2',
+    '  ]',
+    '  "e": 3',
+    '}',
+  ].join('\n'));
+});
+
+test('degeri gelmeden biten anahtar oldugu gibi birakilir', () => {
+  const input = '{"msg":"Yukleniyor…","items":[1,2,3],"x":';
+
+  const { result } = partialFormatJson(input, 2);
+
+  assert.equal(result, [
+    '{',
+    '  "msg": "Yukleniyor…",',
+    '  "items": [',
+    '    1,',
+    '    2,',
+    '    3',
+    '  ],',
+    '  "x":',
+  ].join('\n'));
+});
+
+test('bozuk json icinde kalan cop ve fazla kapanis ham birakilir, cevresi formatlanir', () => {
+  const input = '{"a":[1,2]]],"b":{"c":1}, @@@ ,"d":2}';
+
+  const { result } = partialFormatJson(input, 2);
+
+  assert.equal(result, [
+    '{',
+    '  "a": [',
+    '    1,',
+    '    2',
+    '  ]',
+    '  ]',
+    '  ],',
+    '  "b": {',
+    '    "c": 1',
+    '  },',
+    '  @@@,',
+    '  "d": 2',
+    '}',
+  ].join('\n'));
+});
+
+test('kendini toparlayan formatlamada filtreler bozuk bolgenin devaminda da uygulanir', () => {
+  const input = '{"list":["kesik… metin","n":null,"k":1,"e":[]}';
+
+  const { result } = partialFormatJson(input, 2, { ignoreNull: true, ignoreEmptyArrays: true });
+
+  assert.equal(result, [
+    '{',
+    '  "list": [',
+    '    "kesik… metin",',
+    '  "k": 1',
+    '}',
+  ].join('\n'));
+});
+
+
+test('rakamla baslayan guid ve sayi gorunumlu string degerler formatlanirken degistirilmez', () => {
+  const input = '{"agreementGuid":"264edc40-fb6c-497f-948f-417cb9e5f1f4","id":"264e","code":"123","flag":"true"}';
+
+  const result = formatJson(input, 2);
+
+  assert.equal(result, JSON.stringify({
+    agreementGuid: '264edc40-fb6c-497f-948f-417cb9e5f1f4',
+    id: '264e',
+    code: '123',
+    flag: 'true',
+  }, null, 2));
+});
+
+test('kapanis tirnagi kalmis string kuyrugu tirnak fazini kaydirmaz, devami formatlanir', () => {
+  const input = '{"filePaths":["https://cdn.matriksdata.…"\n\n Subscription Agreement","contentType":"application/pdf","content":"Açıklama"}';
+
+  const { result } = partialFormatJson(input, 2);
+
+  assert.equal(result, [
+    '{',
+    '  "filePaths": [',
+    '    "https://cdn.matriksdata.…"',
+    '    Subscription Agreement",',
+    '  "contentType": "application/pdf",',
+    '  "content": "Açıklama"',
+    '}',
+  ].join('\n'));
 });
