@@ -273,57 +273,40 @@ export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
             trailingCommas: 'error'
         });
 
-        // Auto-select 100% of string values inside quotes when clicked (single point cursor, not range selection)
-        let isAutoSelecting = false;
-        editor.onDidChangeCursorSelection((e) => {
-            if (isAutoSelecting) return;
-
-            const selection = e.selection;
-            // Only auto-select inside quotes on a single-click cursor placement (no text range selected)
-            if (selection.startLineNumber !== selection.endLineNumber || selection.startColumn !== selection.endColumn) return;
+        // Double-click selects the whole quoted value (URLs, JWTs, sentences) instead of a single
+        // word. Single clicks and arrow keys stay untouched so values can be edited char by char.
+        editor.onMouseDown((e) => {
+            const position = e.target.position;
+            if (e.event.detail !== 2 || !position) return;
 
             const model = editor.getModel();
             if (!model) return;
 
-            const lineNumber = selection.startLineNumber;
+            const lineNumber = position.lineNumber;
             const lineText = model.getLineContent(lineNumber);
-            const selStartCol = selection.startColumn - 1; // 0-based
-            const selEndCol = selection.endColumn - 1;     // 0-based
+            const column = position.column - 1; // 0-based caret offset
 
-            // Find all unescaped quote positions on this line
-            const quoteIndices: number[] = [];
             for (let i = 0; i < lineText.length; i++) {
-                if (lineText[i] === '"' && (i === 0 || lineText[i - 1] !== '\\')) {
-                    quoteIndices.push(i);
+                if (lineText[i] !== '"') continue;
+
+                let end = i + 1;
+                while (end < lineText.length && lineText[end] !== '"') {
+                    end += lineText[end] === '\\' ? 2 : 1;
                 }
-            }
+                if (end >= lineText.length) return;
 
-            // Pair up quotes: [q0, q1], [q2, q3]...
-            for (let i = 0; i < quoteIndices.length - 1; i += 2) {
-                const qStart = quoteIndices[i];
-                const qEnd = quoteIndices[i + 1];
-
-                // Check if user's click touches inside this quoted string
-                const isClickInside = (selStartCol >= qStart && selStartCol <= qEnd + 1) ||
-                                     (selEndCol >= qStart && selEndCol <= qEnd + 1);
-
-                if (isClickInside && qEnd > qStart) {
-                    const targetStartCol = qStart + 2; // 1-based start inside quotes
-                    const targetEndCol = qEnd + 1;     // 1-based end inside quotes
-
-                    // Only update if not already full selection
-                    if (selection.startColumn !== targetStartCol || selection.endColumn !== targetEndCol) {
-                        isAutoSelecting = true;
-                        editor.setSelection({
-                            startLineNumber: lineNumber,
-                            startColumn: targetStartCol,
-                            endLineNumber: lineNumber,
-                            endColumn: targetEndCol
-                        });
-                        isAutoSelecting = false;
-                        return;
-                    }
+                if (column >= i && column <= end + 1) {
+                    if (end === i + 1) return; // empty string: keep Monaco's selection
+                    // Monaco applies its own word selection on this mousedown; override it afterwards
+                    setTimeout(() => editor.setSelection({
+                        startLineNumber: lineNumber,
+                        startColumn: i + 2,
+                        endLineNumber: lineNumber,
+                        endColumn: end + 1,
+                    }), 0);
+                    return;
                 }
+                i = end;
             }
         });
 
