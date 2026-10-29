@@ -1336,11 +1336,20 @@ body {
   color: var(--accent);
 }
 
-.content-panels {
-  display: flex;
-  flex-direction: column;
+.content-zoom-viewport {
+  position: relative;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+}
+
+/* Absolute: in a flex column, flex: 1 would override the zoom-compensating height */
+.content-panels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 

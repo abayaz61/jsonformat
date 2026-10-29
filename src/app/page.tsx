@@ -402,7 +402,9 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Content Area */}
+        {/* Content Area. The viewport fixes the visible size, so the percentage width/height below
+            resolve against it and the scaled panel fills it exactly instead of overflowing. */}
+        <div className="content-zoom-viewport">
         <div
           className="content-panels"
           style={{
@@ -431,6 +433,7 @@ export default function Home() {
           ) : (
             <JsonConverter initialContent={content} />
           )}
+        </div>
         </div>
       </main>
 
