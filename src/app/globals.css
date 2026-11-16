@@ -561,6 +561,14 @@ body {
   white-space: nowrap;
 }
 
+.header-version {
+  margin-left: -4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* Header Toolbar Actions */
 .header-actions {
   display: flex;
@@ -3270,7 +3278,8 @@ body {
 
 /* ---- COK KUCUK EKRANLAR ---- */
 @media (max-width: 480px) {
-  .header-title {
+  .header-title,
+  .header-version {
     display: none;
   }
 
