@@ -523,18 +523,22 @@ else {
 # ═══════════════════════════════════════════════════════════
 Write-Step "9-10" "SSL Sertifika Yenileme Cron Kontrolü"
 
-$cronCheck = ssh -o StrictHostKeyChecking=no $SERVER "crontab -l 2>/dev/null | grep -c certbot || echo 0"
+# certbot paketi yenilemeyi kendisi kurar: systemd'de certbot.timer, degilse /etc/cron.d/certbot.
+# Sertifika nginx installer ile alindigi icin yenileme sonrasi nginx'i de certbot yeniden yukler.
+# Eski surum her deploy'da /etc/cron.d/certbot-renew'e kullanici alani olmayan (cron'un hic
+# calistirmadigi) bir satir ekliyordu; paket yenilemesi varken o dosya temizlenir.
+$renewStatus = ssh -o StrictHostKeyChecking=no $SERVER "if systemctl is-active --quiet certbot.timer; then echo TIMER; elif [ -f /etc/cron.d/certbot ]; then echo CRON; else echo NONE; fi"
+$renewStatus = "$renewStatus".Trim()
 
-if ($cronCheck -eq "0") {
-    Write-SubStep "Otomatik sertifika yenileme cron'u ekleniyor..."
-    
-    # Mevcut cron'ları al ve certbot ekle
-    ssh -o StrictHostKeyChecking=no $SERVER 'echo "0 3,15 * * * certbot renew --quiet && systemctl reload nginx" >> /etc/cron.d/certbot-renew'
-    
-    Write-Success "Otomatik sertifika yenileme cron'u eklendi"
+if ($renewStatus -eq "TIMER" -or $renewStatus -eq "CRON") {
+    ssh -o StrictHostKeyChecking=no $SERVER "rm -f /etc/cron.d/certbot-renew"
+    Write-Success "Otomatik sertifika yenileme aktif ($renewStatus)"
 }
 else {
-    Write-Success "Sertifika yenileme cron'u zaten mevcut"
+    Write-SubStep "Otomatik sertifika yenileme bulunamadi, cron yaziliyor..."
+    # Ekleme degil uzerine yazma: tekrar deploy'da satir birikmez. /etc/cron.d satirlari kullanici alani ister.
+    ssh -o StrictHostKeyChecking=no $SERVER 'printf "SHELL=/bin/sh\nPATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin\n0 3,15 * * * root certbot renew --quiet --deploy-hook \"systemctl reload nginx\"\n" > /etc/cron.d/certbot-renew'
+    Write-Success "Otomatik sertifika yenileme cron'u yazildi"
 }
 
 # ═══════════════════════════════════════════════════════════
