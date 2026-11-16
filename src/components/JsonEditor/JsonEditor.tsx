@@ -9,6 +9,10 @@ import type { editor } from 'monaco-editor';
 import { defineMonacoTheme, getSyntaxColors } from '@/utils/monacoTheme';
 import { findJwtAtOffset, formatJwtPayloadHoverMarkdown, parseJwt } from '@/utils/jwt';
 import { findEpochHoverAtPosition } from '@/utils/epochHover';
+import { scaledEditorChrome, scaledFontSize } from '@/utils/zoom';
+import { fitContentHoverToEditor } from '@/utils/monacoHover';
+import { useContentZoom } from '@/hooks/useContentZoom';
+import { ZoomNeutral } from '@/components/ui/ZoomNeutral';
 
 interface JsonEditorProps {
     value: string;
@@ -198,6 +202,7 @@ function collectJsonKeyDecorations(source: string): KeyDecorationSpec[] {
 export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
     const { theme } = useTheme();
     const { settings } = useSettings();
+    const [zoomLevel] = useContentZoom();
     const { t } = useLanguage();
     const [isLoading, setIsLoading] = useState(true);
     const [currentThemeName, setCurrentThemeName] = useState<string>('vs-dark');
@@ -265,6 +270,10 @@ export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
         monacoRef.current = monaco;
         editorRef.current = editor;
         keyDecorationsRef.current = editor.createDecorationsCollection();
+
+        // JWT/epoch hover'i Monaco'nun 250px sinirina takilmasin; editor alanina gore acilsin.
+        // Monaco ic yapisi degismisse sessizce varsayilana doner (bkz. utils/monacoHover.ts).
+        fitContentHoverToEditor(editor);
 
         // Configure JSON language defaults
         monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
@@ -438,6 +447,7 @@ export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
                         <div className="loading-spinner" />
                     </div>
                 )}
+                <ZoomNeutral zoomLevel={zoomLevel}>
                 <Editor
                     height="100%"
                     defaultLanguage="json"
@@ -446,7 +456,7 @@ export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
                     onMount={handleEditorMount}
                     theme={currentThemeName}
                     options={{
-                        fontSize: settings.fontSize,
+                        fontSize: scaledFontSize(settings.fontSize, zoomLevel),
                         tabSize: settings.indentSize,
                         wordWrap: settings.wordWrap ? 'on' : 'off',
                         lineNumbers: settings.lineNumbers ? 'on' : 'off',
@@ -460,7 +470,7 @@ export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
                         renderLineHighlight: 'line',
                         cursorBlinking: 'smooth',
                         smoothScrolling: true,
-                        padding: { top: 16, bottom: 16 },
+                        ...scaledEditorChrome(zoomLevel, 16),
                         fontLigatures: true,
                         wordSeparators: ' \t\r\n',
                         bracketPairColorization: { enabled: true },
@@ -471,6 +481,7 @@ export function JsonEditor({ value, onChange, validation }: JsonEditorProps) {
                     }}
                     loading={null}
                 />
+                </ZoomNeutral>
             </div>
         </div>
     );

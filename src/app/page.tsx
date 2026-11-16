@@ -7,9 +7,11 @@ import { useSettings } from '@/contexts';
 import { useJsonFormatter } from '@/hooks/useJsonFormatter';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useContentZoom } from '@/hooks/useContentZoom';
 import { copyToClipboard, pasteFromClipboard } from '@/utils/clipboard';
 import { downloadJson, readFile } from '@/utils/fileOperations';
 import { getInitialSessionContent } from '@/utils/sessionState';
+import { ZOOM_DEFAULT, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, accumulateWheelSteps, isZoomResetShortcut, stepZoom } from '@/utils/zoom';
 import { useLanguage } from '@/contexts';
 import { trackEvent } from '@/lib/gtag';
 import { Code, GitBranch, ChevronsUpDown, ChevronsDownUp, ZoomIn, Terminal, GitCompare, RefreshCw } from 'lucide-react';
@@ -40,7 +42,7 @@ export default function Home() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [activeTab, setActiveTab] = useState<ViewTab>('editor');
   const [treeExpandKey, setTreeExpandKey] = useState<{ key: number; expand: boolean | null }>({ key: 0, expand: null });
-  const [zoomLevel, setZoomLevel] = useLocalStorage('json-formatter-zoom', 100);
+  const [zoomLevel, setZoomLevel] = useContentZoom();
   const [autoFormat, setAutoFormat] = useLocalStorage('json-formatter-auto-format', false);
   const [ignoreNull, setIgnoreNull] = useLocalStorage('json-formatter-ignore-null', false);
   const [ignoreDefaultDates, setIgnoreDefaultDates] = useLocalStorage('json-formatter-ignore-dates', false);
@@ -177,6 +179,38 @@ export default function Home() {
     clear();
     showToast(t.messages.cleared, 'info');
   }, [clear, showToast, t.messages.cleared]);
+
+  // Ctrl+tekerlek -> dahili zoom. Window capture'da yakalanir: Monaco editor icindeki her
+  // tekerlek olayini preventDefault ile tukettigi icin (alwaysConsumeMouseWheel) olay
+  // editore ulasmadan islenmeli. Tauri webview'inde tarayici zoom'u zaten kapali.
+  const zoomWheelAccRef = useRef(0);
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { steps, accumulated } = accumulateWheelSteps(zoomWheelAccRef.current, e.deltaY, e.deltaMode);
+      zoomWheelAccRef.current = accumulated;
+      if (steps !== 0) {
+        setZoomLevel(prev => stepZoom(prev, steps));
+      }
+    };
+    // Ctrl+0 -> zoom'u sifirla. Capture'da: editor odaktayken de calissin ve tarayici
+    // kendi zoom'unu sifirlamasin.
+    const handleZoomReset = (e: KeyboardEvent) => {
+      if (!isZoomResetShortcut(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      zoomWheelAccRef.current = 0;
+      setZoomLevel(ZOOM_DEFAULT);
+    };
+    window.addEventListener('wheel', handleWheel, { capture: true, passive: false });
+    window.addEventListener('keydown', handleZoomReset, { capture: true });
+    return () => {
+      window.removeEventListener('wheel', handleWheel, { capture: true });
+      window.removeEventListener('keydown', handleZoomReset, { capture: true });
+    };
+  }, [setZoomLevel]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -388,9 +422,9 @@ export default function Home() {
                     <span className="zoom-value">{zoomLevel}%</span>
                     <input
                       type="range"
-                      min="50"
-                      max="200"
-                      step="10"
+                      min={ZOOM_MIN}
+                      max={ZOOM_MAX}
+                      step={ZOOM_STEP}
                       value={zoomLevel}
                       onChange={(e) => setZoomLevel(Number(e.target.value))}
                       className="zoom-slider"

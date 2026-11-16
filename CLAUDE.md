@@ -83,6 +83,10 @@ Dört ayrı Monaco yüzeyi var: `JsonEditor`, `JsonQuery` (sql + salt okunur son
 
 JWT ve epoch hover'ları **tek** bir hover provider'da sıralı denenir (`utils/jwt.ts` → `utils/epochHover.ts`), `JsonEditor.tsx` içinde register edilir ve unmount'ta dispose edilir.
 
+**Zoom ve Monaco:** İçerik alanı zoom'u `page.tsx` içinde `.content-panels` üzerine `transform: scale()` olarak uygulanır. Monaco transform altında popup'ları (hover, öneri listesi) yanlış konumlar: ölçtüğü ölçekli boyutu ölçeksiz koordinatta kullanır. Bu yüzden **her Monaco editörü `components/ui/ZoomNeutral` ile sarılır** (dış ölçeği geri alır) ve zoom editöre seçenek olarak verilir: `fontSize: scaledFontSize(...)` + `...scaledEditorChrome(zoomLevel, padding)` (`utils/zoom.ts`). Zoom değeri `useContentZoom()` hook'undan okunur. Yeni bir Monaco yüzeyi eklerken bu üçünü de uygula. Ctrl+tekerlek `page.tsx`'te window capture'da yakalanır, çünkü Monaco tekerlek olaylarını tüketir.
+
+**Monaco iç API yaması:** `utils/monacoHover.ts` → `fitContentHoverToEditor`, `JsonEditor`'da hover kutusunun Monaco'daki sabit `max(editör/4, 250px)` sınırını editör alanına göre açar. Bunu yaparken Monaco'nun **dışa açık olmayan** `ContentHoverWidget` metotlarını (`_updateMaxDimensions`, `_availableVerticalSpaceAbove/Below`) yamalar. Bu adlar CDN'deki 0.55.1 build'inde minify edilmemiştir. İç yapı beklenenden farklıysa yama hiçbir şeye dokunmaz ve 250px'lik varsayılana döner. **Monaco sürümü değişince** (CDN sürümü `@monaco-editor/loader`'dan gelir) JWT hover'ının 100%'de kaydırmasız açıldığını kontrol et.
+
 ### Tema
 
 `ThemeContext` tek DOM yan etkisi olarak `document.documentElement`'e `data-theme` (light/dark) ve `data-color` (21 palet) yazar; geri kalan her şey `app/globals.css` (~2700 satır) içindeki CSS değişkenleridir.

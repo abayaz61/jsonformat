@@ -8,6 +8,9 @@ import { defineMonacoTheme } from '@/utils/monacoTheme';
 import { convertFormat, TargetFormat } from '@/utils/converters';
 import { downloadJson } from '@/utils/fileOperations';
 import { copyToClipboard } from '@/utils/clipboard';
+import { scaledEditorChrome, scaledFontSize } from '@/utils/zoom';
+import { useContentZoom } from '@/hooks/useContentZoom';
+import { ZoomNeutral } from '@/components/ui/ZoomNeutral';
 import { Copy, Check, Download, ArrowLeftRight, Wand2 } from 'lucide-react';
 
 interface JsonConverterProps {
@@ -53,6 +56,9 @@ const SAMPLE_CONVERT_JSON = JSON.stringify(
 export function JsonConverter({ initialContent }: JsonConverterProps) {
   const { theme } = useTheme();
   const { settings } = useSettings();
+  const [zoomLevel] = useContentZoom();
+  const editorFontSize = scaledFontSize(settings.fontSize, zoomLevel);
+  const editorChrome = scaledEditorChrome(zoomLevel, 12);
   const { t } = useLanguage();
 
   const [inputContent, setInputContent] = useState<string>(() => initialContent || SAMPLE_CONVERT_JSON);
@@ -193,6 +199,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
             <span className="converter-pane-title">{t.converter.inputTitle}</span>
           </div>
           <div className="converter-editor-wrapper">
+            <ZoomNeutral zoomLevel={zoomLevel}>
             <Editor
               height="100%"
               defaultLanguage="json"
@@ -201,18 +208,19 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
               onMount={handleInputMount}
               theme={currentThemeName}
               options={{
-                fontSize: settings.fontSize,
+                fontSize: editorFontSize,
                 wordWrap: settings.wordWrap ? 'on' : 'off',
                 lineNumbers: settings.lineNumbers ? 'on' : 'off',
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
                 automaticLayout: true,
-                padding: { top: 12, bottom: 12 },
+                ...editorChrome,
                 fontFamily: "'Geist Mono', 'Fira Code', 'Consolas', monospace",
                 wordSeparators: ' \t\r\n',
               }}
               loading={null}
             />
+            </ZoomNeutral>
           </div>
         </div>
 
@@ -222,6 +230,7 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
             <span className="converter-pane-title">{outputTitle}</span>
           </div>
           <div className="converter-editor-wrapper">
+            <ZoomNeutral zoomLevel={zoomLevel}>
             <Editor
               height="100%"
               language={monacoLanguage}
@@ -229,19 +238,20 @@ export function JsonConverter({ initialContent }: JsonConverterProps) {
               onMount={handleOutputMount}
               theme={currentThemeName}
               options={{
-                fontSize: settings.fontSize,
+                fontSize: editorFontSize,
                 wordWrap: settings.wordWrap ? 'on' : 'off',
                 lineNumbers: settings.lineNumbers ? 'on' : 'off',
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
                 automaticLayout: true,
                 readOnly: true,
-                padding: { top: 12, bottom: 12 },
+                ...editorChrome,
                 fontFamily: "'Geist Mono', 'Fira Code', 'Consolas', monospace",
                 wordSeparators: ' \t\r\n',
               }}
               loading={null}
             />
+            </ZoomNeutral>
           </div>
         </div>
       </div>

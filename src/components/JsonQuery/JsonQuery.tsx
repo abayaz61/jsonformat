@@ -71,6 +71,9 @@ import { useTheme, useLanguage } from '@/contexts';
 import { defineMonacoTheme } from '@/utils/monacoTheme';
 import { trackEvent } from '@/lib/gtag';
 import { copyToClipboard } from '@/utils/clipboard';
+import { scaledEditorChrome, scaledFontSize } from '@/utils/zoom';
+import { useContentZoom } from '@/hooks/useContentZoom';
+import { ZoomNeutral } from '@/components/ui/ZoomNeutral';
 
 interface JsonQueryProps {
   data: string;
@@ -106,6 +109,9 @@ export function JsonQuery({ data }: JsonQueryProps) {
   const [sql, setSql] = useLocalStorage<string>(LS_SQL_KEY, 'SELECT * FROM ?');
   const [history, setHistory] = useLocalStorage<HistoryEntry[]>(LS_HISTORY_KEY, []);
   const [viewMode, setViewMode] = useLocalStorage<ViewMode>(LS_VIEWMODE_KEY, 'table');
+  const [zoomLevel] = useContentZoom();
+  const editorFontSize = scaledFontSize(13, zoomLevel);
+  const sqlEditorChrome = scaledEditorChrome(zoomLevel, 10, 8);
 
   const [result, setResult] = useState<QueryResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -427,6 +433,7 @@ export function JsonQuery({ data }: JsonQueryProps) {
 
         {/* Monaco SQL Editor + resize handle */}
         <div className="query-monaco-editor-wrapper" style={{ height: editorHeight }}>
+          <ZoomNeutral zoomLevel={zoomLevel}>
           <Editor
             height="100%"
             language="sql"
@@ -435,7 +442,7 @@ export function JsonQuery({ data }: JsonQueryProps) {
             onMount={handleSqlEditorMount}
             theme={monacoThemeName}
             options={{
-              fontSize: 13,
+              fontSize: editorFontSize,
               fontFamily: "'Geist Mono', 'Fira Code', 'Consolas', monospace",
               fontLigatures: true,
               lineNumbers: 'on',
@@ -443,18 +450,19 @@ export function JsonQuery({ data }: JsonQueryProps) {
               scrollBeyondLastLine: false,
               automaticLayout: true,
               wordWrap: 'on',
-              padding: { top: 10, bottom: 10 },
+              padding: sqlEditorChrome.padding,
               renderLineHighlight: 'line',
               cursorBlinking: 'smooth',
               smoothScrolling: true,
               folding: false,
-              lineDecorationsWidth: 8,
+              lineDecorationsWidth: sqlEditorChrome.lineDecorationsWidth,
               overviewRulerLanes: 0,
               scrollbar: { vertical: 'hidden', horizontal: 'hidden', alwaysConsumeMouseWheel: false },
               suggest: { showKeywords: true },
             }}
             loading={null}
           />
+          </ZoomNeutral>
         </div>
 
         {/* Drag handle to resize the editor */}
@@ -545,6 +553,7 @@ export function JsonQuery({ data }: JsonQueryProps) {
               <ResultTable data={result.data} columns={result.columns} />
             ) : (
               <div className="query-raw-monaco-wrapper">
+                <ZoomNeutral zoomLevel={zoomLevel}>
                 <Editor
                   height="100%"
                   language="json"
@@ -552,7 +561,7 @@ export function JsonQuery({ data }: JsonQueryProps) {
                   theme={monacoThemeName}
                   options={{
                     readOnly: true,
-                    fontSize: 13,
+                    fontSize: editorFontSize,
                     fontFamily: "'Geist Mono', 'Fira Code', 'Consolas', monospace",
                     fontLigatures: true,
                     lineNumbers: 'on',
@@ -560,7 +569,7 @@ export function JsonQuery({ data }: JsonQueryProps) {
                     scrollBeyondLastLine: false,
                     automaticLayout: true,
                     wordWrap: 'off',
-                    padding: { top: 12, bottom: 12 },
+                    ...scaledEditorChrome(zoomLevel, 12),
                     renderLineHighlight: 'line',
                     smoothScrolling: true,
                     folding: true,
@@ -570,6 +579,7 @@ export function JsonQuery({ data }: JsonQueryProps) {
                   }}
                   loading={null}
                 />
+                </ZoomNeutral>
               </div>
             )}
           </div>

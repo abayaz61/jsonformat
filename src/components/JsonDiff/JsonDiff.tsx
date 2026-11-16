@@ -7,6 +7,9 @@ import { useTheme, useSettings, useLanguage } from '@/contexts';
 import { defineMonacoTheme } from '@/utils/monacoTheme';
 import { ArrowLeftRight, Copy, Check, Trash2, Wand2, AlignLeft } from 'lucide-react';
 import { copyToClipboard } from '@/utils/clipboard';
+import { scaledEditorChrome, scaledFontSize } from '@/utils/zoom';
+import { useContentZoom } from '@/hooks/useContentZoom';
+import { ZoomNeutral } from '@/components/ui/ZoomNeutral';
 
 interface JsonDiffProps {
   initialContent: string;
@@ -66,6 +69,7 @@ function formatJsonText(text: string): string {
 export function JsonDiff({ initialContent }: JsonDiffProps) {
   const { theme } = useTheme();
   const { settings } = useSettings();
+  const [zoomLevel] = useContentZoom();
   const { t } = useLanguage();
 
   const [leftContent, setLeftContent] = useState<string>(() => initialContent || SAMPLE_ORIGINAL);
@@ -85,6 +89,18 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
     monaco.editor.setTheme(themeName);
     setCurrentThemeName(themeName);
   };
+
+  // @monaco-editor/react 4.7 unmount'ta modelleri diff editorden once dispose ediyor; Monaco bunu
+  // "TextModel got disposed before DiffEditorWidget model got reset" hatasiyla reddediyor.
+  // keepCurrent*Model ile kutuphanenin bu adimi kapatildi; modeller burada once editorden
+  // ayrilip sonra birakiliyor (birakilmazsa her sekme gecisinde iki model sizar).
+  useEffect(() => () => {
+    const diffEditor = diffEditorRef.current;
+    const model = diffEditor?.getModel();
+    diffEditor?.setModel(null);
+    model?.original.dispose();
+    model?.modified.dispose();
+  }, []);
 
   useEffect(() => {
     if (monacoRef.current) {
@@ -209,15 +225,18 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
 
       {/* Monaco Diff Editor */}
       <div className="diff-editor-wrapper">
+        <ZoomNeutral zoomLevel={zoomLevel}>
         <DiffEditor
           height="100%"
           language="json"
           original={leftContent}
           modified={rightContent}
           onMount={handleMount}
+          keepCurrentOriginalModel
+          keepCurrentModifiedModel
           theme={currentThemeName}
           options={{
-            fontSize: settings.fontSize,
+            fontSize: scaledFontSize(settings.fontSize, zoomLevel),
             wordWrap: settings.wordWrap ? 'on' : 'off',
             lineNumbers: settings.lineNumbers ? 'on' : 'off',
             minimap: { enabled: false },
@@ -226,12 +245,13 @@ export function JsonDiff({ initialContent }: JsonDiffProps) {
             originalEditable: true,
             readOnly: false,
             renderSideBySide: true,
-            padding: { top: 12, bottom: 12 },
+            ...scaledEditorChrome(zoomLevel, 12),
             fontFamily: "'Geist Mono', 'Fira Code', 'Consolas', monospace",
             wordSeparators: ' \t\r\n',
           }}
           loading={null}
         />
+        </ZoomNeutral>
       </div>
     </div>
   );
