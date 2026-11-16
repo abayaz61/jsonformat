@@ -342,110 +342,21 @@ Write-Step "8-10" "Nginx Yapilandiriliyor"
 # SSL sertifikasi var mi kontrol et
 $sslCheck = ssh -o StrictHostKeyChecking=no $SERVER "test -f /etc/letsencrypt/live/$DOMAIN/fullchain.pem && echo SSL_EXISTS || echo SSL_NOT_EXISTS"
 
-# Lokal nginx config dosyalari olustur
-$NGINX_INITIAL_FILE = "$PSScriptRoot/nginx-initial.conf"
-$NGINX_SSL_FILE = "$PSScriptRoot/nginx-ssl.conf"
-
+# Nginx config'leri repodaki deploy/nginx-*.conf dosyalarindan yuklenir. Script onlari
+# kendisi uretmez; aksi halde sunucuda yapilan duzeltmeler her deploy'da geri aliniyordu.
+# Windows checkout'u CRLF olabilir, sunucuya LF olarak gonderilir.
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+$NGINX_INITIAL_FILE = Join-Path ([System.IO.Path]::GetTempPath()) "jsonformat-nginx-initial.conf"
+$NGINX_SSL_FILE = Join-Path ([System.IO.Path]::GetTempPath()) "jsonformat-nginx-ssl.conf"
 
-# Initial config (HTTP only)
-$initialConfig = @"
-server {
-    listen 80;
-    listen [::]:80;
-    server_name $DOMAIN www.$DOMAIN;
-    root $REMOTE_PATH;
-    index index.html;
-
-    location = /sitemap.xml {
-        types { } default_type application/xml;
-        add_header Content-Type "application/xml; charset=utf-8" always;
-        try_files /sitemap.xml =404;
+foreach ($pair in @(@("$PSScriptRoot/nginx-initial.conf", $NGINX_INITIAL_FILE), @("$PSScriptRoot/nginx-ssl.conf", $NGINX_SSL_FILE))) {
+    if (-not (Test-Path $pair[0])) {
+        Write-Failure "Nginx config bulunamadi: $($pair[0])"
+        exit 1
     }
-
-    location = /sitemap.xml/ {
-        return 301 /sitemap.xml;
-    }
-
-    location = /robots.txt {
-        types { } default_type text/plain;
-        try_files /robots.txt =404;
-    }
-
-    location = /robots.txt/ {
-        return 301 /robots.txt;
-    }
-
-    location / {
-        try_files `$uri `$uri/ /index.html;
-    }
-
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)`$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
+    $configText = [System.IO.File]::ReadAllText($pair[0]) -replace "`r`n", "`n"
+    [System.IO.File]::WriteAllText($pair[1], $configText, $utf8NoBom)
 }
-"@
-[System.IO.File]::WriteAllText($NGINX_INITIAL_FILE, $initialConfig, $utf8NoBom)
-
-# SSL config
-$sslConfig = @"
-server {
-    listen 80;
-    listen [::]:80;
-    server_name $DOMAIN www.$DOMAIN;
-    return 301 https://`$host`$request_uri;
-}
-
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
-    server_name $DOMAIN www.$DOMAIN;
-    root $REMOTE_PATH;
-    index index.html;
-
-    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
-    ssl_session_timeout 1d;
-    ssl_session_cache shared:SSL:50m;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_prefer_server_ciphers off;
-
-    add_header X-Frame-Options SAMEORIGIN always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Strict-Transport-Security "max-age=31536000" always;
-
-    location = /sitemap.xml {
-        types { } default_type application/xml;
-        add_header Content-Type "application/xml; charset=utf-8" always;
-        try_files /sitemap.xml =404;
-    }
-
-    location = /sitemap.xml/ {
-        return 301 /sitemap.xml;
-    }
-
-    location = /robots.txt {
-        types { } default_type text/plain;
-        try_files /robots.txt =404;
-    }
-
-    location = /robots.txt/ {
-        return 301 /robots.txt;
-    }
-
-    location / {
-        try_files `$uri `$uri/ /index.html;
-    }
-
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)`$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-}
-"@
-[System.IO.File]::WriteAllText($NGINX_SSL_FILE, $sslConfig, $utf8NoBom)
 
 if ($sslCheck -eq "SSL_NOT_EXISTS") {
     Write-Warning "SSL sertifikasi bulunamadi, once HTTP config ile baslayacagiz..."
